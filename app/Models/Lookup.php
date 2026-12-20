@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+/** Shared interface for reference entities. Table/column names are code constants. */
 abstract class Lookup
 {
     protected const TABLE = '';

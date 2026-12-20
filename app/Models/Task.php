@@ -27,7 +27,8 @@ final class Task
              s.name AS status, s.code AS status_code, d.name AS difficulty, pe.name AS period'
             . self::JOINS . $where . ' ORDER BY ' . $filter->order(), $params
         )->fetchAll();
-    
+        // Fetch tags in batches rather than joining them into the task result.
+        // One row per task, no N+1 queries or GROUP_CONCAT truncation.
         $byTask = [];
         foreach (array_chunk(array_column($tasks, 'id'), 500) as $ids) {
             $placeholders = implode(',', array_fill(0, count($ids), '?'));
@@ -56,7 +57,7 @@ final class Task
         return $task;
     }
 
-    
+    /** Save task and junction rows atomically. Validated input only. */
     public function save(array $values, ?int $id = null): int
     {
         $tags = $values['tag_ids'];
@@ -105,7 +106,7 @@ final class Task
         $this->query('DELETE FROM tasks WHERE id = ?', [$id]);
     }
 
-
+    /** Same filter as the list: all values calculated in SQL, never in JS. */
     public function summary(TaskFilter $filter): array
     {
         [$where, $params] = $filter->where();
@@ -125,6 +126,7 @@ final class Task
     public function distribution(TaskFilter $filter, string $dimension): array
     {
         [$where, $params] = $filter->where();
+        // Allowlist dimensions; never interpolate caller-supplied SQL.
         $columns = ['category' => 'c', 'priority' => 'p', 'status' => 's'];
         if (!isset($columns[$dimension])) {
             throw new InvalidArgumentException('Unknown report dimension.');
