@@ -27,7 +27,7 @@ final class Database
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
                 PDO::ATTR_EMULATE_PREPARES => false,
             ]
-        );f
+        );
         // Keep PHP dates and SQL CURRENT_DATE in agreement.
         $offset = (new DateTimeImmutable())->format('P');
         $stmt = $pdo->prepare('SET time_zone = ?');
